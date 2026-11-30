@@ -2,9 +2,9 @@
   "kind": "confirmed_saved_forecast_evaluation",
   "excluded": [],
   "initial": {
-    "races": 2,
-    "podium_hit_rate": 0.3333333333333333,
-    "winner_accuracy": 0.5,
+    "races": 3,
+    "podium_hit_rate": 0.4444444444444444,
+    "winner_accuracy": 0.6666666666666666,
     "samples": [
       {
         "race_id": "2026-20",
@@ -17,13 +17,19 @@
         "prediction_id": "88604f955c8dc5bd2ba2fd0490508517e1f3208979603fbd04c10c392e9bc8a1",
         "podium_hits": 1,
         "winner_hit": 1
+      },
+      {
+        "race_id": "2026-22",
+        "prediction_id": "ee95591d27f3d4db7d44b358501b6299d9a07646eb63c796879c1a65813bcfcf",
+        "podium_hits": 2,
+        "winner_hit": 1
       }
     ]
   },
   "final": {
-    "races": 2,
-    "podium_hit_rate": 0.3333333333333333,
-    "winner_accuracy": 0.5,
+    "races": 3,
+    "podium_hit_rate": 0.4444444444444444,
+    "winner_accuracy": 0.6666666666666666,
     "samples": [
       {
         "race_id": "2026-20",
@@ -35,6 +41,12 @@
         "race_id": "2026-21",
         "prediction_id": "7db8eb879fe64b88f98f0a6f7e60933f503fc71298ae0b407d6af483a2b2cc13",
         "podium_hits": 1,
+        "winner_hit": 1
+      },
+      {
+        "race_id": "2026-22",
+        "prediction_id": "ee95591d27f3d4db7d44b358501b6299d9a07646eb63c796879c1a65813bcfcf",
+        "podium_hits": 2,
         "winner_hit": 1
       }
     ]
