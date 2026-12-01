@@ -366,6 +366,7 @@ export async function getPreviousRaceFromSchedule(
   scheduleProvider: typeof getSchedule = getSchedule,
 ): Promise<RaceSnapshot | null> {
   const schedule = await scheduleProvider(String(now.getUTCFullYear()));
+  if (!schedule.live) return getPreviousRaceSnapshot(now);
   const previous = [...schedule.data]
     .filter((race) => race.date < utcDateKey(now))
     .sort((a, b) => b.date.localeCompare(a.date))[0];

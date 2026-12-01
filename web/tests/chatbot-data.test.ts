@@ -175,6 +175,17 @@ test("previous-race schedule lookup selects the latest completed event", async (
   assert.equal(race?.round, 20);
 });
 
+test("previous-race lookup uses saved events when the live schedule is unavailable", async () => {
+  const race = await getPreviousRaceFromSchedule(
+    new Date("2026-12-01T22:00:00Z"),
+    async () => ({
+      live: false,
+      data: [{ season: 2026, round: 5, name: "Canadian Grand Prix", circuit: "Circuit Gilles Villeneuve", date: "2026-05-24" }],
+    }),
+  );
+  assert.equal(race?.name, "Qatar Grand Prix");
+});
+
 test("schema-v2 saved qualifying is normalized without changing published data", () => {
   const saved = getSavedSessionResults(
     {

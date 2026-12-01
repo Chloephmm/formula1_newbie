@@ -235,6 +235,38 @@ test("next-race prediction variants read the current published forecast", async 
   assert.deepEqual(calls, [[undefined, undefined], [undefined, undefined]]);
 });
 
+test("previous-race prediction requests select the last completed race's archive", async () => {
+  const now = new Date("2026-12-01T22:00:00Z");
+  const qatar = { name: "Qatar Grand Prix", season: 2026, round: 22, country: "Qatar", date: "2026-11-29" };
+  for (const message of ["Show me previous race prediction", "Show the forecast for the last Grand Prix"]) {
+    const reply = await answerF1Question(message, {
+      ...fixedDependencies,
+      now: () => now,
+      getPreviousRaceFromSchedule: async (date) => {
+        assert.equal(date, now);
+        return qatar;
+      },
+      getPublishedPrediction: async (search, season) => {
+        assert.equal(search, qatar.name);
+        assert.equal(season, qatar.season);
+        return { ...publishedPrediction, race: qatar };
+      },
+    });
+    assert.equal(reply.heading, "Qatar Grand Prix prediction");
+    assert.deepEqual(reply.context, { raceName: qatar.name, season: qatar.season });
+  }
+});
+
+test("a missing previous race does not return the current forecast", async () => {
+  const reply = await answerF1Question("Show the previous race prediction", {
+    ...fixedDependencies,
+    getPreviousRaceFromSchedule: async () => null,
+    getPublishedPrediction: async () => publishedPrediction,
+  });
+  assert.equal(reply.heading, "Prediction unavailable");
+  assert.match(reply.body, /previous (?:completed )?race/i);
+});
+
 test("specific prediction questions show only the published field requested", async () => {
   const dependencies = {
     ...fixedDependencies,
