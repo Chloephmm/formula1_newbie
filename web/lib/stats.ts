@@ -11,7 +11,7 @@ import type {
   DriverCareer,
 } from "./types";
 
-interface StatsFile {
+export interface StatsFile {
   updatedAt: string;
   season: string;
   constructors: ConstructorStanding[];
