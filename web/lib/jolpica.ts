@@ -12,6 +12,8 @@ import type {
 
 const BASE = "https://api.jolpi.ca/ergast/f1";
 const REVALIDATE_SECONDS = 3600;
+const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_RETRY_DELAY_MS = 30_000;
 const HOUR = 3600;
 const DAY = 86400;
 
@@ -25,6 +27,12 @@ function throttle(): Promise<void> {
   return gateChain;
 }
 
+function retryAfterMs(header: string | null): number {
+  if (!header) return 0;
+  if (/^\d+$/.test(header)) return Number(header) * 1000;
+  return Math.max(0, Date.parse(header) - Date.now()) || 0;
+}
+
 async function jget(
   path: string,
   revalidate = REVALIDATE_SECONDS,
@@ -32,17 +40,30 @@ async function jget(
 ): Promise<ErgastResponse> {
   for (let attempt = 0; ; attempt++) {
     await throttle();
-    const res = await fetch(`${BASE}/${path}`, {
-      headers: { "User-Agent": "F1BuddyStats/1.0" },
-      next: { revalidate },
-    });
-    if (res.ok) return (await res.json()) as ErgastResponse;
-    // Retry transient rate-limit (429) / server errors with backoff.
-    if ((res.status === 429 || res.status >= 500) && attempt < tries - 1) {
-      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
-      continue;
+    let failure: Error;
+    let serverDelay = 0;
+    try {
+      const res = await fetch(`${BASE}/${path}`, {
+        headers: { "User-Agent": "F1BuddyStats/1.0" },
+        next: { revalidate },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (res.ok) return (await res.json()) as ErgastResponse;
+
+      failure = new Error(`Jolpica ${path} -> HTTP ${res.status}`);
+      if (res.status !== 429 && res.status < 500) throw failure;
+      serverDelay = retryAfterMs(res.headers.get("Retry-After"));
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+      if (!(error instanceof TypeError) && !timedOut) throw error;
+      const reason = error.cause instanceof Error ? error.cause.message : error.message;
+      failure = new Error(`Jolpica ${path}: ${reason}`, { cause: error });
     }
-    throw new Error(`Jolpica ${path} -> ${res.status}`);
+
+    const delay = Math.max(1000 * 2 ** attempt, serverDelay);
+    // End the attempt if the server asks us to wait longer than our retry budget.
+    if (attempt >= tries - 1 || delay > MAX_RETRY_DELAY_MS) throw failure;
+    await new Promise((r) => setTimeout(r, delay));
   }
 }
 
@@ -199,13 +220,13 @@ export async function getSeasonStats(
 
 /**
  * Whole-career totals for a driver (by Ergast driverId). Each value is the
- * `total` count of a filtered results/qualifying query, fetched in parallel.
+ * `total` count of a filtered results/qualifying query, fetched serially.
  * Podiums = finishes P1 + P2 + P3.
  */
 export async function getDriverCareer(
   driverId: string,
   revalidate?: number
-): Promise<{ data: DriverCareer | null; live: boolean }> {
+): Promise<{ data: DriverCareer; live: true } | { data: null; live: false; error: unknown }> {
   try {
     const totalOf = async (path: string) =>
       Number((await jget(path, revalidate)).MRData.total ?? 0);
@@ -220,8 +241,8 @@ export async function getDriverCareer(
       live: true,
       data: { races, wins: p1, podiums: p1 + p2 + p3, poles, fastestLaps },
     };
-  } catch {
-    return { live: false, data: null };
+  } catch (error) {
+    return { live: false, data: null, error };
   }
 }
 

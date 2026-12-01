@@ -5,7 +5,7 @@
  * script fails (non-zero exit) without writing if any critical fetch fails, so a
  * partial/broken file is never produced.
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   getConstructorStandings,
@@ -14,11 +14,48 @@ import {
   getDriverCareer,
 } from "../lib/jolpica";
 import type { DriverCareer } from "../lib/types";
+import type { StatsFile } from "../lib/stats";
 
 const OUT = resolve(process.cwd(), "public/data/stats.json");
 const SEASON = "current";
+const CAREER_FIELDS = ["races", "wins", "podiums", "poles", "fastestLaps"] as const;
+
+function readPreviousStats(): StatsFile | undefined {
+  try {
+    return JSON.parse(readFileSync(OUT, "utf8")) as StatsFile;
+  } catch {
+    return undefined;
+  }
+}
+
+function updateCareerFromSeason(
+  career: DriverCareer | undefined,
+  previousSeason: DriverCareer | undefined,
+  currentSeason: DriverCareer | undefined
+): DriverCareer | undefined {
+  if (!career || !previousSeason || !currentSeason) return undefined;
+
+  // Replace the contribution from this season. The historical totals stay in the
+  // snapshot, so rerunning the same refresh cannot double-count a race.
+  const updated = { ...career };
+  for (const field of CAREER_FIELDS) {
+    const previous = previousSeason[field];
+    const current = currentSeason[field];
+    const total = career[field];
+    if (![previous, current, total].every(Number.isSafeInteger) ||
+        previous < 0 || current < previous || total < previous) return undefined;
+    updated[field] = total - previous + current;
+  }
+  return updated;
+}
 
 async function main() {
+  const season = new Date().getUTCFullYear().toString();
+  const previous = readPreviousStats();
+  const previousDrivers = previous?.season === season && Array.isArray(previous.drivers)
+    ? new Map(previous.drivers.map((d) => [d.driverId, d.code]))
+    : new Map<string, string>();
+
   console.log("[sync-stats] constructor standings…");
   const { data: constructors, live: cLive } = await getConstructorStandings(SEASON);
   console.log("[sync-stats] driver standings…");
@@ -39,15 +76,26 @@ async function main() {
   const career: Record<string, DriverCareer> = {};
   for (const d of drivers) {
     if (!d.code) continue;
-    const { data, live } = await getDriverCareer(d.driverId);
-    if (!live || !data) throw new Error(`career fetch failed for ${d.driverId} — aborting`);
+    const refreshed = previousDrivers.get(d.driverId) === d.code
+      ? updateCareerFromSeason(previous?.career?.[d.code], previous?.seasonStats?.[d.code], seasonStats[d.code])
+      : undefined;
+    let data = refreshed;
+    if (!data) {
+      const result = await getDriverCareer(d.driverId);
+      if (!result.live) {
+        const reason = result.error instanceof Error ? result.error.message : String(result.error);
+        throw new Error(`career fetch failed for ${d.driverId}: ${reason}`);
+      }
+      data = result.data;
+    }
     career[d.code] = data;
-    console.log(`  ${d.code} (${d.driverId}): ${data.races} races, ${data.wins} wins`);
+    const source = refreshed ? "season results" : "career API";
+    console.log(`  ${d.code} (${d.driverId}): ${data.races} races, ${data.wins} wins [${source}]`);
   }
 
   const payload = {
     updatedAt: new Date().toISOString(),
-    season: new Date().getUTCFullYear().toString(),
+    season,
     constructors,
     drivers,
     seasonStats,
