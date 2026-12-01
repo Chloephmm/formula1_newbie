@@ -434,17 +434,26 @@ async function answerPrediction(
     };
   }
 
-  const prediction = await dependencies.getPublishedPrediction(
-    parsed.searchTerm,
-    parsed.season,
-    dependencies.now(),
-  );
+  const now = dependencies.now();
+  let previousRace: RaceSnapshot | null = null;
+  if (parsed.previousRacePrediction) {
+    previousRace = await dependencies.getPreviousRaceFromSchedule(now);
+    if (!previousRace || (parsed.season !== undefined && previousRace.season !== parsed.season)) {
+      return {
+        intent: "predictions",
+        heading: "Prediction unavailable",
+        body: "I could not identify the previous completed race for this request. Try including the race name and season.",
+        sections: [],
+        quickReplies: predictionQuickReplies(),
+      };
+    }
+  }
+  const search = previousRace?.name ?? parsed.searchTerm;
+  const season = previousRace?.season ?? parsed.season;
+  const prediction = await dependencies.getPublishedPrediction(search, season, now);
   if (!prediction.available) {
-    if (parsed.searchTerm) {
-      const race = await dependencies.resolveRaceSnapshot(
-        parsed.searchTerm,
-        parsed.season,
-      );
+    if (search) {
+      const race = previousRace ?? await dependencies.resolveRaceSnapshot(search, season);
       if (race) {
         const session = parsed.normalized.includes("qualifying")
           ? "qualifying"

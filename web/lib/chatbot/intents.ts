@@ -139,7 +139,7 @@ const PREDICTION_STOP_WORDS = new Set([
   "can", "you", "give", "please", "who", "do", "does", "will", "be", "to", "for", "on", "in", "of",
   "it", "its", "that", "which", "has", "have", "best", "most", "top", "first", "pole", "grid",
   "chance", "chances", "updated", "published", "source", "driver", "drivers", "s",
-  "favored", "favoured", "favorite", "favourite", "likely",
+  "favored", "favoured", "favorite", "favourite", "likely", "from", "completed",
 ]);
 
 function predictionSearchTerm(normalized: string, season?: number, driverId?: string): string | undefined {
@@ -202,13 +202,15 @@ export function parseQuestion(message: string, context?: PredictionContext): Par
       hasTerm(normalized, ["next", "upcoming"]) &&
       hasTerm(normalized, ["race", "grand prix", "gp"]))
   ) {
+    const searchTerm = hasTerm(normalized, ["next", "latest", "current", "upcoming"])
+      ? undefined
+      : predictionSearchTerm(normalized, season, driver);
     return {
       intent: "predictions",
       normalized,
       season,
-      searchTerm: hasTerm(normalized, ["next", "latest", "current", "upcoming"])
-        ? undefined
-        : predictionSearchTerm(normalized, season, driver),
+      searchTerm,
+      previousRacePrediction: !searchTerm && /\b(?:previous|last) (?:completed )?(?:f1 )?(?:race|grand prix|gp)\b/.test(normalized),
       predictionAspect: predictionAspect(normalized, driver),
       predictionDriverId: driver,
     };

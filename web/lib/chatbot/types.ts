@@ -58,4 +58,5 @@ export interface ParsedQuestion {
   standingKind?: "drivers" | "constructors";
   predictionAspect?: PredictionAspect;
   predictionDriverId?: string;
+  previousRacePrediction?: boolean;
 }
