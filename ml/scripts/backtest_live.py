@@ -33,14 +33,19 @@ from src.features.common import sort_race_rows  # noqa: E402
 from src.model.config import LGBM_PARAMS  # noqa: E402
 
 _KW = LGBM_PARAMS
-WINDOWS = [("2024-2026", 2024), ("2025-2026", 2025), ("2026 only", 2026)]
+
+
+def windows(frame):
+    latest = int(frame["season"].max())
+    return [(f"{start}-{latest}" if start < latest else f"{latest} only", start)
+            for start in range(latest - 2, latest + 1)]
 
 
 def _podium_backtest(df):
     df = sort_race_rows(df)
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     out = {}
-    for label, y0 in WINDOWS:
+    for label, y0 in windows(df):
         races = df[df.season >= y0][["season", "round", "date"]].drop_duplicates().sort_values("date")
         old_hit = c_hit = old_win = c_win = n = 0
         for _, tr in races.iterrows():
@@ -60,6 +65,8 @@ def _podium_backtest(df):
                 else:
                     c_hit += hit; c_win += win
             n += 1
+        if not n:
+            continue
         out[label] = dict(races=n, old_podium=old_hit / n, c_podium=c_hit / n,
                           old_winner=old_win / n, c_winner=c_win / n)
     return out
@@ -69,7 +76,7 @@ def _quali_backtest():
     q = sort_race_rows(build_quali_features().dropna(subset=[QTARGET, "quali_position"]))
     q["ord"] = q.season * 100 + q["round"]
     out = {}
-    for label, y0 in WINDOWS:
+    for label, y0 in windows(q):
         races = q[q.season >= y0][["season", "round", "ord"]].drop_duplicates().sort_values("ord")
         o_ge = c_ge = o_pole = c_pole = o_mae = c_mae = n = 0
         for _, tr in races.iterrows():
@@ -88,6 +95,8 @@ def _quali_backtest():
                 else:
                     c_ge += ge; c_pole += pole; c_mae += mae
             n += 1
+        if not n:
+            continue
         out[label] = dict(races=n, old_grid_err=o_ge / n, c_grid_err=c_ge / n,
                           old_pole=o_pole / n, c_pole=c_pole / n,
                           old_gap_mae=o_mae / n, c_gap_mae=c_mae / n)
@@ -102,7 +111,7 @@ def main():
     podium = _podium_backtest(build_feature_table())
     quali = _quali_backtest()
 
-    for label, _ in WINDOWS:
+    for label in sorted(podium.keys() & quali.keys()):
         p, q = podium[label], quali[label]
         print(f"\n=== {label}  ({p['races']} races) ===")
         print(f"{'metric':<26}{'FROZEN (<=2022)':>15}{'LIVE (all-before)':>19}")

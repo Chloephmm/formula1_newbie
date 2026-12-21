@@ -2,11 +2,11 @@
 
 Runs the recurring chores in order:
   1. (re)fetch the in-progress season from Jolpica  -> ml/data/raw/*.parquet
-  2. precompute the next-race snapshot              -> web/public/data/next_race_prediction.json
+  2. confirm the next-race snapshot when available -> web/public/data/prediction_feed.json
   3. (optional) regenerate the accuracy backtest    -> ml/models/live_metrics.json
 
-Step 2 is the weekly must-do (instant first paint for the upcoming race). Step 3 is
-occasional (refreshes the bottom accuracy bar; ~a few minutes).
+After the finale, look ahead one season. A missing calendar defers only the
+next forecast. Fetch, validation and publication errors still fail the job.
 
 Run from the repo root (macOS needs libomp — see ml/scripts/fix_libomp_macos.sh):
     python ml/scripts/refresh_for_next_race.py                 # fetch + snapshot
@@ -21,6 +21,8 @@ import json
 import sys
 from datetime import date
 from pathlib import Path
+
+import pandas as pd
 
 ML_DIR = Path(__file__).resolve().parents[1]
 SCRIPTS = Path(__file__).resolve().parent
@@ -38,10 +40,74 @@ _ENDPOINTS = {
 }
 
 
+CALENDAR = ML_DIR.parent / "web/public/data/calendar.json"
+
+
+def save_schedule(year, frame):
+    """Publish a complete, timed calendar only. Never erase a better seed."""
+    path = cache.RAW_DIR / f"schedule_{year}.parquet"
+    if frame.empty:
+        print(f"  No schedule returned for {year}. Keeping any cached calendar.")
+        return
+    if not frame["season"].eq(year).all() or sorted(frame["round"]) != list(range(1, len(frame) + 1)):
+        raise ValueError(f"Invalid schedule rounds for {year}")
+    if frame[["date", "race_start_at", "qualifying_start_at"]].isna().any().any():
+        print(f"  Waiting for complete {year} session times.")
+        return
+    frame = frame.sort_values("round").reset_index(drop=True)
+    starts = pd.to_datetime(frame["race_start_at"], utc=True)
+    qualifying = pd.to_datetime(frame["qualifying_start_at"], utc=True)
+    if (not starts.is_monotonic_increasing or not starts.is_unique
+            or not starts.dt.year.eq(year).all()
+            or not starts.dt.strftime("%Y-%m-%d").eq(frame["date"]).all()
+            or not (qualifying < starts).all()):
+        raise ValueError(f"Inconsistent calendar timestamps for {year}")
+    previous = None
+    if path.exists():
+        previous = pd.read_parquet(path).sort_values("round").reset_index(drop=True)
+        if len(frame) < len(previous):
+            raise ValueError(f"Refusing truncated schedule for {year}")
+        keys = ["circuit_id", "race_start_at", "qualifying_start_at"]
+        if set(keys).issubset(previous) and previous[keys].equals(frame[keys]):
+            frame = previous
+        elif "circuit_id" in previous:
+            prior = previous.set_index(["circuit_id", "date"])
+            for field in ("sprint_start_at", "sprint_qualifying_start_at", "local_date"):
+                if field in previous:
+                    keys = pd.MultiIndex.from_frame(frame[["circuit_id", "date"]])
+                    fallback = pd.Series(prior[field].reindex(keys).values)
+                    frame[field] = frame[field].fillna(fallback) if field in frame else fallback
+    cache.RAW_DIR.mkdir(parents=True, exist_ok=True)
+    if frame is not previous:
+        frame.to_parquet(path, index=False)
+    calendar = json.loads(CALENDAR.read_text(encoding="utf-8")) if CALENDAR.exists() else []
+    if not calendar or year >= calendar[0]["season"]:
+        records = json.loads(frame.to_json(orient="records"))
+        if records == calendar:
+            return
+        CALENDAR.write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def discover_next_season(asof):
+    today = date.fromisoformat(asof)
+    path = cache.RAW_DIR / f"schedule_{today.year}.parquet"
+    if not path.exists():
+        return
+    calendar = pd.read_parquet(path)
+    if calendar.empty or pd.to_datetime(calendar["date"]).max().date() >= today:
+        return
+    year = today.year + 1
+    save_schedule(year, jolpica.get_schedule(year))
+
+
 def _fetch(seasons) -> None:
     for s in seasons:
         for name, fn in _ENDPOINTS.items():
-            df = cache.cached(f"{name}_{s}", lambda fn=fn, s=s: fn(s), refresh=True)
+            if name == "schedule":
+                df = fn(s)
+                save_schedule(s, df)
+            else:
+                df = cache.cached(f"{name}_{s}", lambda fn=fn, s=s: fn(s), refresh=True)
             print(f"  {name}_{s} rows={len(df)}")
 
 
@@ -99,6 +165,8 @@ def run_refresh(
         print(f"[1/3] Fetching {seasons} from Jolpica …")
         try:
             fetch_step(seasons)
+            if date.fromisoformat(asof).year in seasons:
+                discover_next_season(asof)
         except BaseException as exc:
             failures.append(("fetch", exc))
             print(f"  fetch failed: {exc}")
@@ -133,7 +201,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--asof", default=date.today().isoformat(),
                     help="as-of date (YYYY-MM-DD); defaults to today")
-    ap.add_argument("--seasons", type=int, nargs="*", default=[date.today().year],
+    ap.add_argument("--seasons", type=int, nargs="*", default=None,
                     help="seasons to refresh (default: current year)")
     ap.add_argument("--no-fetch", action="store_true", help="use cached data, skip Jolpica")
     ap.add_argument("--no-snapshot", action="store_true",
@@ -144,7 +212,7 @@ def main() -> None:
 
     run_refresh(
         asof=args.asof,
-        seasons=args.seasons,
+        seasons=args.seasons or [date.fromisoformat(args.asof).year],
         no_fetch=args.no_fetch,
         no_snapshot=args.no_snapshot,
         backtest=args.backtest,

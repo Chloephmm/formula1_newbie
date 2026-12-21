@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Reveal from "@/components/Reveal";
-import { teams, getTeam, getDriversForTeam, shortTeamName } from "@/lib/data";
+import { lineupSeason, teams, getTeam, getDriversForTeam, shortTeamName } from "@/lib/data";
 import { TEAM_META, teamLogo, LOGO_CFG } from "@/lib/teamMeta";
 import { teamCar, driverPhoto, driverPhotoCutout, driverNumber, driverChampionships } from "@/lib/assets";
 import { flagSrc } from "@/lib/flags";
-import { getConstructorStandings, getDriverStandings, seasonStat, career } from "@/lib/stats";
+import { statsSeason, getConstructorStandings, getDriverStandings, seasonStat, career } from "@/lib/stats";
 import type { DriverCareer } from "@/lib/types";
 
 export function generateStaticParams() {
@@ -139,7 +139,7 @@ export default async function TeamDetailPage({
           )}
           <div className="border-l-4 pl-3" style={{ borderColor: color }}>
             <p className="font-mono text-sm font-bold uppercase tracking-wide">{meta.fullName}</p>
-            <p className="font-mono text-xs text-muted">FORMULA 1 · 2026 SEASON</p>
+            <p className="font-mono text-xs text-muted">FORMULA 1 · {Math.max(lineupSeason, statsSeason)} SEASON</p>
           </div>
         </div>
       </Reveal>
@@ -185,6 +185,7 @@ export default async function TeamDetailPage({
                   <img
                     src={photo}
                     alt={d.name}
+                    style={{ objectPosition: d.id === "rafael_camara" ? "top" : "center" }}
                     className="h-32 w-32 object-cover sm:h-[18vh] sm:w-[18vh]"
                   />
                 )}
@@ -214,7 +215,7 @@ export default async function TeamDetailPage({
           {[
             ["BASE", meta.base],
             ["TEAM CHIEF", meta.chief],
-            ["CHASSIS", meta.chassis],
+            ["2026 CHASSIS", meta.chassis],
             ["POWER UNIT", meta.powerUnit],
           ].map(([label, value]) => (
             <div key={label} className="px-5 py-2.5" style={{ backgroundColor: CELL }}>
@@ -224,10 +225,10 @@ export default async function TeamDetailPage({
         </div>
       </div>
 
-      {/* 2026 Statistics — sits flush against the Team Information table above */}
+      {/* Season statistics — sits flush against the Team Information table above */}
       <div>
         <div>
-          <Tab color={color}>2026 Statistics</Tab>
+          <Tab color={color}>{statsSeason} Statistics</Tab>
         </div>
         <div
           className="grid grid-cols-3 gap-px border sm:grid-cols-6"
@@ -278,7 +279,7 @@ export default async function TeamDetailPage({
                       src={photo}
                       alt={d.name}
                       className="h-56 w-56 shrink-0 object-cover sm:h-64 sm:w-64"
-                      style={{ background: `linear-gradient(160deg, ${color}, ${color}55)` }}
+                      style={{ objectPosition: d.id === "rafael_camara" ? "top" : "center", background: `linear-gradient(160deg, ${color}, ${color}55)` }}
                     />
                   )}
                   <div className="w-full flex-1">
@@ -317,7 +318,7 @@ export default async function TeamDetailPage({
                     </div>
                     <div className="mt-3 border-t pt-3" style={{ borderColor: LINE }}>
                       <Stat
-                        label="2026 Classification"
+                        label={`${statsSeason} Classification`}
                         value={ds ? `P${ds.position}` : "—"}
                         accent
                         color={color}

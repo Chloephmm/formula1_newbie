@@ -1,3 +1,4 @@
+import { statsSeason } from "../stats";
 import {
   findDriverSnapshot,
   findTeamSnapshot,
@@ -258,7 +259,7 @@ async function answerStandings(
     heading: "Current championship standings",
     body: usedLive
       ? "The saved standings were unavailable, so these standings use the Jolpica fallback."
-      : "Here are the top three latest saved driver and constructor standings.",
+      : `Here are the top three drivers and constructors in the latest saved ${statsSeason} standings.`,
     sections: [
       {
         kind: "ranking",
@@ -310,14 +311,14 @@ function answerDriver(message: string): ChatReply {
     { label: "Team", value: driver.team.name },
     ...(driver.standing
       ? [
-          { label: "Championship", value: `P${driver.standing.position}` },
+          { label: `${statsSeason} Championship`, value: `P${driver.standing.position}` },
           { label: "Points", value: String(driver.standing.points) },
         ]
       : []),
     ...(driver.seasonStats
       ? [
-          { label: "Season wins", value: String(driver.seasonStats.wins) },
-          { label: "Season podiums", value: String(driver.seasonStats.podiums) },
+          { label: `${statsSeason} wins`, value: String(driver.seasonStats.wins) },
+          { label: `${statsSeason} podiums`, value: String(driver.seasonStats.podiums) },
         ]
       : []),
     ...(driver.career
@@ -358,12 +359,12 @@ function answerTeam(message: string): ChatReply {
   const facts = [
     { label: "Headquarters", value: team.meta.base },
     { label: "Team principal", value: team.meta.chief },
-    { label: "Chassis", value: team.meta.chassis },
+    { label: "2026 chassis", value: team.meta.chassis },
     { label: "Power unit", value: team.meta.powerUnit },
     { label: "Drivers", value: team.drivers.map((driver) => driver.name).join(" · ") },
     ...(team.standing
       ? [
-          { label: "Championship", value: `P${team.standing.position}` },
+          { label: `${statsSeason} Championship`, value: `P${team.standing.position}` },
           { label: "Points", value: String(team.standing.points) },
           { label: "Wins", value: String(team.standing.wins) },
         ]
@@ -372,7 +373,7 @@ function answerTeam(message: string): ChatReply {
   return {
     intent: "teams",
     heading: team.meta.fullName,
-    body: `${team.meta.fullName} competes with ${team.meta.chassis}.`,
+    body: `${team.meta.fullName} fielded the ${team.meta.chassis} in 2026.`,
     sections: [{ kind: "facts", items: facts }],
     quickReplies: [
       quick("Compare Teams", `Compare ${team.meta.fullName} with another F1 team`),

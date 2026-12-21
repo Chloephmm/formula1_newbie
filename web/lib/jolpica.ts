@@ -267,19 +267,12 @@ export async function getSchedule(
       })),
     };
   } catch {
-    const latestSeason = Math.max(...races.map((r) => r.season));
+    const requestedSeason = season === "current" ? new Date().getUTCFullYear() : Number(season);
     return {
       live: false,
       data: races
-        .filter((r) => r.season === latestSeason)
-        .sort((a, b) => a.round - b.round)
-        .map((r) => ({
-          season: r.season,
-          round: r.round,
-          name: r.name,
-          circuit: r.circuit,
-          date: r.date,
-        })),
+        .filter((r) => r.season === requestedSeason)
+        .sort((a, b) => a.round - b.round),
     };
   }
 }

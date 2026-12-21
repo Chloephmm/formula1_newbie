@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getSessionResults } from "../lib/jolpica";
+import stats from "../public/data/stats.json";
 import prediction from "../public/data/next_race_prediction.json";
 import {
   findDriverSnapshot,
@@ -21,10 +22,11 @@ test("driver snapshots reuse saved standings, stats, career, and assets", () => 
   assert.ok(driver);
   assert.equal(driver.name, "Lewis Hamilton");
   assert.equal(driver.team.name, "Ferrari");
-  assert.equal(driver.standing?.position, 4);
-  assert.equal(driver.standing?.points, 261);
-  assert.equal(driver.seasonStats?.podiums, 7);
-  assert.equal(driver.career?.wins, 106);
+  const saved = stats.drivers.find(row => row.driverId === "hamilton");
+  assert.ok(saved);
+  assert.deepEqual(driver.standing, saved);
+  assert.deepEqual(driver.seasonStats, stats.seasonStats.HAM);
+  assert.deepEqual(driver.career, stats.career.HAM);
   assert.equal(driver.image, "/images/assets/ferrari/hamilton_ferrari.png");
 });
 
@@ -63,27 +65,27 @@ test("race lookup can use the detailed published prediction identity", () => {
 
 test("named race lookup falls back to the selected season's Jolpica schedule", async () => {
   const requestedSeasons: string[] = [];
-  const race = await resolveRaceSnapshot("abu dhabi", 2026, async (season) => {
+  const race = await resolveRaceSnapshot("austria", 2026, async (season) => {
     requestedSeasons.push(season ?? "");
     return {
       live: true,
       data: [
         {
           season: 2026,
-          round: 22,
-          name: "Abu Dhabi Grand Prix",
-          circuit: "Yas Marina Circuit",
-          locality: "Abu Dhabi",
-          country: "UAE",
-          date: "2026-12-06",
+          round: 9,
+          name: "Austrian Grand Prix",
+          circuit: "Red Bull Ring",
+          locality: "Spielberg",
+          country: "Austria",
+          date: "2026-06-28",
         },
       ],
     };
   });
 
   assert.deepEqual(requestedSeasons, ["2026"]);
-  assert.equal(race?.name, "Abu Dhabi Grand Prix");
-  assert.equal(race?.round, 22);
+  assert.equal(race?.name, "Austrian Grand Prix");
+  assert.equal(race?.round, 9);
 });
 
 test("next-race lookup uses a compatible prediction snapshot before Jolpica", async () => {

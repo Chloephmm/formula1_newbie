@@ -5,9 +5,9 @@
     "code": "ANT",
     "team": "mercedes",
     "nationality": "Italian",
-    "wins": 4,
-    "podiums": 5,
-    "points": 131.0
+    "wins": 0,
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "russell",
@@ -15,9 +15,9 @@
     "code": "RUS",
     "team": "mercedes",
     "nationality": "British",
-    "wins": 1,
-    "podiums": 2,
-    "points": 88.0
+    "wins": 0,
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "leclerc",
@@ -26,8 +26,8 @@
     "team": "ferrari",
     "nationality": "Monegasque",
     "wins": 0,
-    "podiums": 2,
-    "points": 75.0
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "hamilton",
@@ -36,8 +36,8 @@
     "team": "ferrari",
     "nationality": "British",
     "wins": 0,
-    "podiums": 2,
-    "points": 72.0
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "norris",
@@ -46,8 +46,8 @@
     "team": "mclaren",
     "nationality": "British",
     "wins": 0,
-    "podiums": 1,
-    "points": 58.0
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "piastri",
@@ -56,8 +56,8 @@
     "team": "mclaren",
     "nationality": "Australian",
     "wins": 0,
-    "podiums": 2,
-    "points": 48.0
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "max_verstappen",
@@ -66,8 +66,8 @@
     "team": "red_bull",
     "nationality": "Dutch",
     "wins": 0,
-    "podiums": 1,
-    "points": 43.0
+    "podiums": 0,
+    "points": 0
   },
   {
     "id": "gasly",
@@ -77,7 +77,7 @@
     "nationality": "French",
     "wins": 0,
     "podiums": 0,
-    "points": 20.0
+    "points": 0
   },
   {
     "id": "bearman",
@@ -87,7 +87,7 @@
     "nationality": "British",
     "wins": 0,
     "podiums": 0,
-    "points": 18.0
+    "points": 0
   },
   {
     "id": "lawson",
@@ -97,7 +97,7 @@
     "nationality": "New Zealander",
     "wins": 0,
     "podiums": 0,
-    "points": 16.0
+    "points": 0
   },
   {
     "id": "colapinto",
@@ -107,7 +107,7 @@
     "nationality": "Argentine",
     "wins": 0,
     "podiums": 0,
-    "points": 15.0
+    "points": 0
   },
   {
     "id": "hadjar",
@@ -117,7 +117,7 @@
     "nationality": "French",
     "wins": 0,
     "podiums": 0,
-    "points": 14.0
+    "points": 0
   },
   {
     "id": "sainz",
@@ -127,7 +127,7 @@
     "nationality": "Spanish",
     "wins": 0,
     "podiums": 0,
-    "points": 6.0
+    "points": 0
   },
   {
     "id": "arvid_lindblad",
@@ -137,7 +137,7 @@
     "nationality": "British",
     "wins": 0,
     "podiums": 0,
-    "points": 5.0
+    "points": 0
   },
   {
     "id": "bortoleto",
@@ -147,17 +147,17 @@
     "nationality": "Brazilian",
     "wins": 0,
     "podiums": 0,
-    "points": 2.0
+    "points": 0
   },
   {
-    "id": "ocon",
-    "name": "Esteban Ocon",
-    "code": "OCO",
+    "id": "rafael_camara",
+    "name": "Rafael Camara",
+    "code": "CAM",
     "team": "haas",
-    "nationality": "French",
+    "nationality": "Brazilian",
     "wins": 0,
     "podiums": 0,
-    "points": 1.0
+    "points": 0
   },
   {
     "id": "albon",
@@ -167,17 +167,17 @@
     "nationality": "Thai",
     "wins": 0,
     "podiums": 0,
-    "points": 1.0
+    "points": 0
   },
   {
     "id": "hulkenberg",
-    "name": "Nico H\u00fclkenberg",
+    "name": "Nico Hülkenberg",
     "code": "HUL",
     "team": "audi",
     "nationality": "German",
     "wins": 0,
     "podiums": 0,
-    "points": 0.0
+    "points": 0
   },
   {
     "id": "bottas",
@@ -187,17 +187,17 @@
     "nationality": "Finnish",
     "wins": 0,
     "podiums": 0,
-    "points": 0.0
+    "points": 0
   },
   {
     "id": "perez",
-    "name": "Sergio P\u00e9rez",
+    "name": "Sergio Pérez",
     "code": "PER",
     "team": "cadillac",
     "nationality": "Mexican",
     "wins": 0,
     "podiums": 0,
-    "points": 0.0
+    "points": 0
   },
   {
     "id": "stroll",
@@ -207,7 +207,7 @@
     "nationality": "Canadian",
     "wins": 0,
     "podiums": 0,
-    "points": 0.0
+    "points": 0
   },
   {
     "id": "alonso",
@@ -217,6 +217,6 @@
     "nationality": "Spanish",
     "wins": 0,
     "podiums": 0,
-    "points": 0.0
+    "points": 0
   }
 ]

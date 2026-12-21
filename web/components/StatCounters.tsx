@@ -6,8 +6,8 @@ function CountUp({ to, duration = 1200 }: { to: number; duration?: number }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setN(to);
-      return;
+      const frame = requestAnimationFrame(() => setN(to));
+      return () => cancelAnimationFrame(frame);
     }
     let raf = 0;
     const start = performance.now();

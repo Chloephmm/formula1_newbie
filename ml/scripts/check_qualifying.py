@@ -321,6 +321,23 @@ def persist_check_start(event, status):
     publish_paths('monitor')
 
 
+def active_schedule_row(schedule, current, raw):
+    """An unpublished or untimed API calendar can use the saved event schedule."""
+    import pandas as pd
+
+    season, number = int(current["season"]), int(current["round"])
+
+    def match(frame):
+        return frame.loc[(frame["season"] == season) & (frame["round"] == number)]
+
+    row = match(schedule) if not schedule.empty else schedule
+    if row.empty or row[["race_start_at", "qualifying_start_at"]].isna().any().any():
+        row = match(pd.read_parquet(raw / f"schedule_{season}.parquet"))
+    if len(row) != 1 or row.iloc[0]["circuit_id"] != current["circuit_id"]:
+        raise ValueError("schedule refresh did not return the exact active event")
+    return row
+
+
 def _run(now: datetime):
     import pandas as pd
 
@@ -357,12 +374,7 @@ def _run(now: datetime):
 
     def refresh_schedule(current):
         schedule = jolpica.get_schedule(int(current["season"]), fetched_at=now)
-        row = schedule.loc[
-            (schedule["season"] == int(current["season"]))
-            & (schedule["round"] == int(current["round"]))
-        ]
-        if len(row) != 1:
-            raise ValueError("schedule refresh did not return the exact active event")
+        row = active_schedule_row(schedule, current, ML_DIR / "data/raw")
         record = row.iloc[0].where(pd.notna(row.iloc[0]), None).to_dict()
         if current.get("qualifying_end_observed_at"):
             record["qualifying_end_observed_at"] = current[

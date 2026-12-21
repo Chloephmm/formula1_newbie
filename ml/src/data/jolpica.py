@@ -295,6 +295,7 @@ def get_schedule(season: int, *, fetched_at=None) -> pd.DataFrame:
         for race in mr["RaceTable"]["Races"]:
             loc = race["Circuit"].get("Location", {})
             qualifying = race.get("Qualifying", {})
+            sprint = race.get("Sprint") or {}
             qualifying_start_at = _event_timestamp(
                 qualifying.get("date"), qualifying.get("time")
             )
@@ -312,6 +313,7 @@ def get_schedule(season: int, *, fetched_at=None) -> pd.DataFrame:
                 "country": loc.get("country"),
                 "locality": loc.get("locality"),
                 "date": race.get("date"),
+                "sprint_start_at": _event_timestamp(sprint.get("date"), sprint.get("time")),
                 "qualifying_start_at": qualifying_start_at,
                 "qualifying_end_at": qualifying_end_at,
                 "end_time_estimated": True,

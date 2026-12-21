@@ -8,6 +8,7 @@ pre-qualifying initial. Missing the pre-qualifying deadline is recorded as
 from __future__ import annotations
 
 import argparse
+import json
 from datetime import date, datetime, timezone
 import os
 from pathlib import Path
@@ -69,12 +70,36 @@ def _json_row(row: pd.Series) -> dict:
     return row.where(pd.notna(row), None).to_dict()
 
 
+class NoUpcomingRace(RuntimeError):
+    """The cached season is over and the next calendar is not available yet."""
+
+
+def opening_grid(season, observed_at):
+    source = _read_json(DATA_ROOT / "lineup.json")
+    if not source or source["season"] != season:
+        return None
+    drivers = json.loads((DATA_ROOT / "drivers.json").read_text(encoding="utf-8"))
+    teams = json.loads((DATA_ROOT / "teams.json").read_text(encoding="utf-8"))
+    names = {team["id"]: team["name"] for team in teams}
+    evidence = dict(source, observed_at=observed_at, provisional=False)
+    roster = [
+        {
+            "driver_id": driver["id"], "code": driver["code"], "driver_name": driver["name"],
+            "constructor_id": driver["team"], "constructor_name": names[driver["team"]],
+            "participation": "confirmed", "expected": True, "eligible": True,
+            "provenance": evidence,
+        }
+        for driver in drivers
+    ]
+    return roster, evidence
+
+
 def build_next_event(asof: str, *, observed_at: datetime) -> dict:
     """Build event metadata, refreshing legacy schedules without source evidence."""
 
     target = next_race(asof)
     if target is None:
-        raise RuntimeError(f"No race on/after {asof} in cached schedule")
+        raise NoUpcomingRace(f"No race on/after {asof} in cached schedule")
     schedule = _json_row(target)
     season, round_number = int(schedule["season"]), int(schedule["round"])
     schedule_source = schedule.get("schedule_source")
@@ -90,6 +115,15 @@ def build_next_event(asof: str, *, observed_at: datetime) -> dict:
         if len(matching) != 1:
             raise ValueError("schedule refresh did not return one exact target event")
         schedule = _json_row(matching.iloc[0])
+    grid = opening_grid(season, observed_at) if round_number == 1 else None
+    roster, source = grid or previous_grid(season, round_number, observed_at)
+    event = build_event_metadata(schedule, roster, source)
+    event["country"] = schedule.get("country")
+    overrides = _read_json(ML_DIR / "config" / "event_overrides.json", {})
+    return apply_event_override(event, overrides)
+
+
+def previous_grid(season, round_number, observed_at):
     history = _load_history()["results"]
     identities = history[["season", "round"]].drop_duplicates()
     prior = identities.loc[
@@ -112,17 +146,13 @@ def build_next_event(asof: str, *, observed_at: datetime) -> dict:
         f"https://api.jolpi.ca/ergast/f1/{prior_identity[0]}/"
         f"{prior_identity[1]}/results/"
     )
-    roster, source = provisional_roster_from_results(
+    return provisional_roster_from_results(
         prior_rows,
         season=prior_identity[0],
         round_number=prior_identity[1],
         source_url=source_url,
         observed_at=observed_at,
     )
-    event = build_event_metadata(schedule, roster, source)
-    event["country"] = schedule.get("country")
-    overrides = _read_json(ML_DIR / "config" / "event_overrides.json", {})
-    return apply_event_override(event, overrides)
 
 
 def build_initial_prediction(event: dict, *, generated_at: datetime) -> dict:
@@ -237,7 +267,11 @@ def publish_initial(event: dict, prediction: dict) -> dict:
 def main(asof: str, *, now: datetime | None = None) -> dict:
     generated_at = now or datetime.now(timezone.utc)
     materialize_previous_final(generated_at)
-    event = build_next_event(asof, observed_at=generated_at)
+    try:
+        event = build_next_event(asof, observed_at=generated_at)
+    except NoUpcomingRace:
+        print(f"No upcoming race as of {asof}. Waiting for the next calendar.")
+        return {"outcome": "off_season"}
     directory = (
         DATA_ROOT
         / "prediction_snapshots"

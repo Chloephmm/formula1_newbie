@@ -28,5 +28,8 @@ def cached(name: str, builder: Callable[[], pd.DataFrame], refresh: bool = False
         return pd.read_parquet(path)
     df = builder()
     path.parent.mkdir(parents=True, exist_ok=True)
+    if df.empty:
+        # Preseason endpoints often have no results yet.
+        return df
     df.to_parquet(path, index=False)
     return df

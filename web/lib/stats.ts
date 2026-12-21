@@ -21,6 +21,7 @@ export interface StatsFile {
 }
 
 const stats = statsData as StatsFile;
+export const statsSeason = Number(stats.season);
 
 export function statsUpdatedAt(): string {
   return stats.updatedAt;
