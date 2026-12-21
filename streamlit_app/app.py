@@ -321,9 +321,9 @@ def inject_css() -> None:
     """)
 
 
-def header_html() -> str:
-    return """
-    <div class="eyebrow"><span class="tick"></span>Season 2026 · Prediction Model</div>
+def header_html(season: int) -> str:
+    return f"""
+    <div class="eyebrow"><span class="tick"></span>Season {season} · Prediction Model</div>
     <div class="hh1">F1 Race <span class="accent">Predictor</span></div>
     <p class="lede">Pick a race. The model predicts qualifying and the podium —
     flagging how much to trust it.</p>
@@ -489,11 +489,15 @@ def compare_html(race: dict) -> str:
 
 
 def accuracy_html() -> str:
-    grid_error, podium_hit, gap_mae, race_count = "±3.5", "70", "0.58", "54"
+    grid_error = podium_hit = gap_mae = race_count = "—"
+    period = ""
     try:
         metrics = json.loads((REPO_ROOT / "ml" / "models" / "live_metrics.json").read_text())
-        qualifying = metrics["quali"]["2024-2026"]
-        podium = metrics["podium"]["2024-2026"]
+        common = metrics["quali"].keys() & metrics["podium"].keys()
+        window = min(common, key=lambda label: int(label[:4]))
+        qualifying = metrics["quali"][window]
+        podium = metrics["podium"][window]
+        period = f" ({escape(window)})"
         grid_error = f"±{qualifying['c_grid_err']:.1f}"
         gap_mae = f"{qualifying['c_gap_mae']:.2f}"
         podium_hit = str(round(podium["c_podium"] * 100))
@@ -505,7 +509,7 @@ def accuracy_html() -> str:
   <div class="accstat"><div class="av">{grid_error}<span class="u"> pos</span></div><div class="ak">Mean qualifying error (estimated)</div></div>
   <div class="accstat"><div class="av">{podium_hit}<span class="u">%</span></div><div class="ak">Podium hit rate</div></div>
   <div class="accstat"><div class="av">{gap_mae}<span class="u">s</span></div><div class="ak">Median gap MAE</div></div>
-  <div class="accstat"><div class="av">{race_count}</div><div class="ak">Backtested races (’24–’26)</div></div>
+  <div class="accstat"><div class="av">{race_count}</div><div class="ak">Backtested races{period}</div></div>
 </div>"""
 
 
@@ -585,7 +589,7 @@ def _render_race_results(artifact: dict, feed_base_url: str | None) -> None:
 
 
 inject_css()
-st.html(header_html())
+
 
 
 @st.fragment(run_every=60)
@@ -611,6 +615,7 @@ def prediction_dashboard() -> None:
     if st.session_state.get("selected_race_id") != selected:
         st.session_state["selected_race_id"] = selected
     st.session_state["last_active_race_id"] = index["active_race_id"]
+    st.html(header_html(int(selected.split("-")[0])))
     labels = {
         entry["race_id"]: f"{entry.get('race_name', entry['race_id'])} {entry.get('season', '')}".strip()
         for entry in index["races"]

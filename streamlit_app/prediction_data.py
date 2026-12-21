@@ -421,12 +421,11 @@ def read_saved_event(
         candidates = []
         if disk_path is not None:
             candidates.append(Path(disk_path))
-        candidates.extend(
-            [
+        else:
+            candidates = [
                 local_root / "prediction_snapshots" / event_id / "feed.json",
                 local_root / "prediction_feed.json",
             ]
-        )
         for candidate in candidates:
             feed = _load_disk_feed(candidate, event_id)
             if feed is not None:

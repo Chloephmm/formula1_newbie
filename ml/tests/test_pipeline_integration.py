@@ -159,15 +159,14 @@ def test_monday_fetch_still_calls_every_original_endpoint(monkeypatch):
     refresh = _load_script("refresh_for_next_race")
     calls = []
 
-    class Frame:
-        def __len__(self):
-            return 1
+    import pandas as pd
+
 
     monkeypatch.setattr(
         refresh,
         "_ENDPOINTS",
         {
-            name: (lambda season, name=name: calls.append((name, season)) or Frame())
+            name: (lambda season, name=name: calls.append((name, season)) or pd.DataFrame())
             for name in (
                 "results",
                 "qualifying",

@@ -181,7 +181,9 @@ export default function AuroraField({
     interactive,
     renderScale,
   });
-  cfg.current = { heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale };
+  useEffect(() => {
+    cfg.current = { heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale };
+  }, [heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

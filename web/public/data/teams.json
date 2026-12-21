@@ -3,8 +3,8 @@
     "id": "mercedes",
     "name": "Mercedes",
     "color": "#27F4D2",
-    "points": 219.0,
-    "wins": 5,
+    "points": 0,
+    "wins": 0,
     "drivers": [
       "ANT",
       "RUS"
@@ -14,7 +14,7 @@
     "id": "ferrari",
     "name": "Ferrari",
     "color": "#E8002D",
-    "points": 147.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "LEC",
@@ -25,7 +25,7 @@
     "id": "mclaren",
     "name": "McLaren",
     "color": "#FF8000",
-    "points": 106.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "NOR",
@@ -36,7 +36,7 @@
     "id": "red_bull",
     "name": "Red Bull",
     "color": "#3671C6",
-    "points": 57.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "VER",
@@ -47,7 +47,7 @@
     "id": "alpine",
     "name": "Alpine F1 Team",
     "color": "#0093CC",
-    "points": 35.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "GAS",
@@ -58,7 +58,7 @@
     "id": "rb",
     "name": "RB F1 Team",
     "color": "#6692FF",
-    "points": 21.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "LAW",
@@ -69,18 +69,18 @@
     "id": "haas",
     "name": "Haas F1 Team",
     "color": "#B6BABD",
-    "points": 19.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "BEA",
-      "OCO"
+      "CAM"
     ]
   },
   {
     "id": "williams",
     "name": "Williams",
     "color": "#64C4FF",
-    "points": 7.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "SAI",
@@ -91,7 +91,7 @@
     "id": "audi",
     "name": "Audi",
     "color": "#888888",
-    "points": 2.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "BOR",
@@ -102,7 +102,7 @@
     "id": "cadillac",
     "name": "Cadillac F1 Team",
     "color": "#888888",
-    "points": 0.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "BOT",
@@ -113,7 +113,7 @@
     "id": "aston_martin",
     "name": "Aston Martin",
     "color": "#229971",
-    "points": 0.0,
+    "points": 0,
     "wins": 0,
     "drivers": [
       "STR",

@@ -30,7 +30,7 @@ export const DRIVER_PHOTO: Record<string, string> = {
   gasly: `${A}/alpine/gasly_alpine.webp`,
   colapinto: `${A}/alpine/colapinto_alpine.webp`,
   bearman: `${A}/haas/bearman_haas.webp`,
-  ocon: `${A}/haas/ocon_haas.webp`,
+  rafael_camara: `${A}/haas/camara_haas.webp`,
   lawson: `${A}/racingbull/lawson_racingbulls.webp`,
   arvid_lindblad: `${A}/racingbull/lindblad_racingbulls.webp`,
   sainz: `${A}/williams/carloz_williams.webp`,
@@ -43,7 +43,7 @@ export const DRIVER_PHOTO: Record<string, string> = {
   alonso: `${A}/astonmartin/alonso_aston.png`,
 };
 
-// Permanent car numbers (2026 grid). Drivers without a confirmed number are
+// Driver numbers. Drivers without a confirmed number are
 // omitted, and the UI falls back to showing just the name.
 export const DRIVER_NUMBER: Record<string, number> = {
   antonelli: 12,
@@ -52,12 +52,12 @@ export const DRIVER_NUMBER: Record<string, number> = {
   hamilton: 44,
   norris: 4,
   piastri: 81,
-  max_verstappen: 33,
+  max_verstappen: 3,
   hadjar: 6,
   gasly: 10,
   colapinto: 43,
   bearman: 87,
-  ocon: 31,
+  rafael_camara: 50,
   lawson: 30,
   arvid_lindblad: 41,
   sainz: 55,
@@ -74,6 +74,7 @@ export const DRIVER_NUMBER: Record<string, number> = {
 // queried for all-season standings without a season param, so this is curated;
 // drivers not listed have 0.
 export const DRIVER_CHAMPIONSHIPS: Record<string, number> = {
+  antonelli: 1,
   hamilton: 7,
   max_verstappen: 4,
   alonso: 2,
@@ -92,6 +93,7 @@ export function driverPhoto(driverId: string): string | null {
 // Background-removed transparent cutout (used for the Section 1 hero headshots).
 export function driverPhotoCutout(driverId: string): string | null {
   const p = DRIVER_PHOTO[driverId];
+  if (driverId === "rafael_camara") return p;
   return p ? p.replace(/\.[a-z0-9]+$/i, "_nobg.png") : null;
 }
 export function driverNumber(driverId: string): number | null {

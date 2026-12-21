@@ -5,7 +5,7 @@ import predictionArchive2026Round19 from "@/public/data/predictions/2026-19.json
 import predictionArchive2026Round20 from "@/public/data/predictions/2026-20.json";
 import predictionIndexData from "@/public/data/predictions/index.json";
 import { driverPhoto } from "../assets";
-import { drivers, getDriversForTeam, getTeam, races, teams } from "../data";
+import { calendarSeason, drivers, getDriversForTeam, getTeam, races, teams } from "../data";
 import { getSchedule } from "../jolpica";
 import {
   career,
@@ -316,7 +316,7 @@ export async function resolveRaceSnapshot(
   season?: number,
   scheduleProvider: typeof getSchedule = getSchedule,
 ): Promise<RaceSnapshot | null> {
-  const selectedSeason = season ?? new Date().getUTCFullYear();
+  const selectedSeason = season ?? calendarSeason;
   const local = findRaceSnapshot(search, selectedSeason);
   if (local) return local;
 
@@ -342,11 +342,17 @@ export async function getNextRaceSnapshot(
     new Date(`${snapshot.date}T23:59:59Z`).getTime() >= nowTime;
   if (snapshotIsCompatible) return snapshot;
 
-  const schedule = await scheduleProvider(String(now.getUTCFullYear()));
-  const fallback = [...schedule.data]
-    .filter((race) => race.date >= utcDateKey(now))
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  return fallback ? scheduleRaceSnapshot(fallback) : null;
+  const year = now.getUTCFullYear();
+  for (const season of [year, year + 1]) {
+    const schedule = season === calendarSeason
+      ? races
+      : (await scheduleProvider(String(season))).data;
+    const upcoming = schedule
+      .filter(race => race.season === season && race.date >= utcDateKey(now))
+      .sort((a, b) => a.date.localeCompare(b.date))[0];
+    if (upcoming) return scheduleRaceSnapshot(upcoming);
+  }
+  return null;
 }
 
 export function getPreviousRaceSnapshot(now = new Date()): RaceSnapshot | null {

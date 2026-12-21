@@ -45,7 +45,7 @@ def _allowed(kind: str, path: str) -> bool:
             re.fullmatch(r"ml/data/raw/[A-Za-z0-9_-]+\.parquet", path)
             or path in {"ml/models/live_metrics.json", "ml/models/saved_forecast_metrics.json"}
             or re.fullmatch(r"web/public/data/predictions/[1-9][0-9]*-[1-9][0-9]*-results\.json", path)
-            or path == "web/public/data/next_race_prediction.json"
+            or path in {"web/public/data/next_race_prediction.json", "web/public/data/calendar.json"}
             or re.fullmatch(
                 r"web/public/data/prediction_snapshots/[1-9][0-9]*-[1-9][0-9]*/"
                 r"(?:event|status|feed|final)\.json",

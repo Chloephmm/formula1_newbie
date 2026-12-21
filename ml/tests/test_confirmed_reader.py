@@ -68,7 +68,9 @@ def _feed(tmp_path, *, mode="predicted_qualifying", updated="2026-10-30T13:01:00
 
 
 @pytest.fixture(autouse=True)
-def clear_reader_cache():
+def clear_reader_cache(monkeypatch, tmp_path):
+    # These fixtures share race IDs with real archives. Isolate all disk fallbacks.
+    monkeypatch.setattr("streamlit_app.prediction_data.LOCAL_DATA_ROOT", tmp_path)
     from streamlit_app.prediction_data import reset_shared_cache
 
     reset_shared_cache()

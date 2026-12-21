@@ -16,7 +16,8 @@ export default function WelcomeHeadline() {
   // a random line is chosen on mount, while the parent Reveal is still faded in.
   const [i, setI] = useState(0);
   useEffect(() => {
-    setI(Math.floor(Math.random() * WELCOMES.length));
+    const frame = requestAnimationFrame(() => setI(Math.floor(Math.random() * WELCOMES.length)));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (

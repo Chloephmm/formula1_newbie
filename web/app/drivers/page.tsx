@@ -1,7 +1,7 @@
 import Reveal from "@/components/Reveal";
 import GlitchTitle from "@/components/GlitchTitle";
-import { getDriverStandings, statsUpdatedAt } from "@/lib/stats";
-import { getTeam } from "@/lib/data";
+import { getDriverStandings, statsSeason, statsUpdatedAt } from "@/lib/stats";
+import { drivers, getTeam, lineupSeason } from "@/lib/data";
 
 export const metadata = { title: "Drivers — F1 Guidebook" };
 
@@ -15,7 +15,14 @@ function formatUpdated(iso: string) {
 }
 
 export default function DriversPage() {
-  const standings = getDriverStandings();
+  const preseason = statsSeason < lineupSeason;
+  const standings = preseason
+    ? drivers.map(driver => ({
+        driverId: driver.id, constructorId: driver.team,
+        constructorName: getTeam(driver.team)?.name, givenName: driver.name, familyName: "",
+        points: 0, wins: 0, position: "—",
+      }))
+    : getDriverStandings();
 
   return (
     <section className="mx-auto max-w-6xl px-5 py-16">
@@ -25,7 +32,7 @@ export default function DriversPage() {
       <div className="mb-10 flex justify-center">
         <span className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted">
           <span className="h-2 w-2 rounded-full bg-muted" aria-hidden />
-          Last updated {formatUpdated(statsUpdatedAt())}
+          {preseason ? `${lineupSeason} driver lineup · Preseason` : `${statsSeason} · Updated ${formatUpdated(statsUpdatedAt())}`}
         </span>
       </div>
 

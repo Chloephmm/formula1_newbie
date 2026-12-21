@@ -689,7 +689,7 @@ def write_final(event: Mapping, selection: Mapping | None, *, root: str | Path) 
             existing = json.loads(encoded)
             prior = existing["publication"]
             valid = (
-                encoded == _encoded(existing) and _identity(existing) == (season, round_number)
+                encoded.replace(b"\r\n", b"\n") == _encoded(existing) and _identity(existing) == (season, round_number)
                 and type(existing.get("schema_version")) is int and existing["schema_version"] == 1
                 and SHA256.fullmatch(existing["event_schedule_hash"])
                 and ((prior is None and existing["status"] == "unavailable")

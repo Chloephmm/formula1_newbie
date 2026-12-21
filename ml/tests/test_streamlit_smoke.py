@@ -6,8 +6,8 @@ from streamlit.testing.v1 import AppTest
 
 
 def _active_race_id(app: Path) -> str:
-    snapshot = app.parents[1] / "web/public/data/next_race_prediction.json"
-    return json.loads(snapshot.read_text(encoding="utf-8"))["race_id"]
+    snapshot = app.parents[1] / "web/public/data/prediction_feed.json"
+    return json.loads(snapshot.read_text(encoding="utf-8"))["current_event_id"]
 
 
 def test_streamlit_loads_published_feed_without_a_run_button():

@@ -175,7 +175,9 @@ export default function AuroraField({
   const canvasRef = useRef(null);
   // latest props, read live by the render loop without re-initialising WebGL
   const cfg = useRef({});
-  cfg.current = { heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale };
+  useEffect(() => {
+    cfg.current = { heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale };
+  }, [heatColor, heatIntensity, speed, scale, warmth, grain, interactive, renderScale]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
