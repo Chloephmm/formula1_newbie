@@ -1,0 +1,20 @@
+{
+  "name": "f1-buddy-whatsapp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-01-01",
+  "triggers": { "crons": ["* * * * *"] },
+  "kv_namespaces": [{ "binding": "HINTS", "id": "REPLACE_WITH_KV_ID" }],
+  "queues": {
+    "producers": [{ "binding": "QUEUE", "queue": "whatsapp-owner" }],
+    "consumers": [
+      {
+        "queue": "whatsapp-owner",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_retries": 4,
+        "max_concurrency": 1,
+        "dead_letter_queue": "whatsapp-owner-dead",
+      },
+    ],
+  },
+}

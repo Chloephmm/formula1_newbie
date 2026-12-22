@@ -1,0 +1,27 @@
+name: WhatsApp reminder reconciliation
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: whatsapp-reminders
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.ref == 'refs/heads/feature3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    defaults:
+      run:
+        working-directory: whatsapp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Request reconciliation (manual runs are always dry)
+        env:
+          WA_SERVICE_URL: ${{ secrets.WA_SERVICE_URL }}
+          WA_SCHEDULER_KEY: ${{ secrets.WA_SCHEDULER_KEY }}
+        run: python -m app.schedule_request

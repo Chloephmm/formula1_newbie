@@ -1,0 +1,7 @@
+-c ../requirements.lock
+fastapi
+uvicorn
+httpx
+pydantic
+psycopg[binary]
+tzdata
